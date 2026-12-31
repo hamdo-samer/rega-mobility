@@ -1,0 +1,127 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function adminRole() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role
+        : null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true;
+    }
+
+    function hasAdminRole(roles) {
+      return isAdmin() && (adminRole() == 'owner' || adminRole() in roles);
+    }
+
+    match /admins/{adminId} {
+      allow read: if isOwner(adminId) || isAdmin();
+      allow create, update, delete: if hasAdminRole(['owner']);
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId)
+        && !exists(/databases/$(database)/documents/drivers/$(userId))
+        && request.resource.data.id == userId
+        && request.resource.data.email is string
+        && request.resource.data.name is string
+        && request.resource.data.phone is string;
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if hasAdminRole(['operations']);
+    }
+
+    match /drivers/{driverId} {
+      allow read: if isOwner(driverId) || signedIn() || isAdmin();
+      allow create: if isOwner(driverId)
+        && !exists(/databases/$(database)/documents/users/$(driverId))
+        && request.resource.data.id == driverId
+        && request.resource.data.email is string
+        && request.resource.data.name is string
+        && request.resource.data.phone is string
+        && request.resource.data.carType in ['SportsCar', 'CarSUV', 'CarXL', 'CarX'];
+      allow update: if isOwner(driverId) || hasAdminRole(['operations']);
+      allow delete: if hasAdminRole(['operations']);
+    }
+
+    match /driverDocuments/{driverId}/items/{documentId} {
+      allow read: if isOwner(driverId) || hasAdminRole(['operations']);
+      allow create: if isOwner(driverId)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.storagePath is string
+        && request.resource.data.type in ['license', 'identity', 'vehicle_registration', 'vehicle_photo'];
+      allow update: if hasAdminRole(['operations']);
+      allow delete: if false;
+    }
+
+    match /rideRequests/{rideId} {
+      allow create: if signedIn()
+        && request.resource.data.userID == request.auth.uid
+        && request.resource.data.status in ['new', 'waiting'];
+      allow read: if signedIn()
+        && (resource.data.userID == request.auth.uid
+          || resource.data.driverID == request.auth.uid
+          || isAdmin());
+      allow update: if signedIn()
+        && (
+          isAdmin()
+          || resource.data.userID == request.auth.uid
+          || resource.data.driverID == request.auth.uid
+          || (resource.data.driverID == 'waiting'
+            && request.resource.data.driverID == request.auth.uid)
+        )
+        && request.resource.data.status in ['new', 'waiting', 'accepted', 'arrived', 'ontrip', 'ended', 'cancelled', 'timeout'];
+      allow delete: if hasAdminRole(['operations']);
+    }
+
+    match /wallets/{userId} {
+      allow read: if isOwner(userId) || hasAdminRole(['finance']);
+      allow write: if false;
+    }
+
+    match /walletLedger/{userId}/items/{entryId} {
+      allow read: if isOwner(userId) || hasAdminRole(['finance']);
+      allow write: if false;
+    }
+
+    match /withdrawRequests/{userId}/items/{requestId} {
+      allow read: if isOwner(userId) || hasAdminRole(['finance']);
+      allow create: if isOwner(userId)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount is number;
+      allow update: if hasAdminRole(['finance']);
+      allow delete: if false;
+    }
+
+    match /supportChats/{chatId} {
+      allow read: if isAdmin()
+        || request.auth.uid in resource.data.participants;
+      allow create: if signedIn()
+        && request.auth.uid in request.resource.data.participants;
+      allow update: if hasAdminRole(['support'])
+        || request.auth.uid in resource.data.participants;
+      allow delete: if false;
+    }
+
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

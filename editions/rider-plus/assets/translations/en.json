@@ -1,0 +1,18 @@
+{
+  "app_name": "Rêga Rider",
+  "language": "Language",
+  "login": "Login",
+  "signup": "Sign up",
+  "email": "Email",
+  "phone": "Phone",
+  "password": "Password",
+  "settings": "Settings",
+  "wallet": "Wallet",
+  "notifications": "Notifications",
+  "maps": "Maps",
+  "orders": "Orders",
+  "error_default": "An error occurred, please try again.",
+  "loading": "Loading...",
+  "save": "Save",
+  "cancel": "Cancel"
+}

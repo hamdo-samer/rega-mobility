@@ -1,0 +1,3 @@
+{
+  "notice": "The canonical Realtime Database rules are now at ../database.rules.json. This file is kept as a pointer so admin_web documentation remains discoverable."
+}

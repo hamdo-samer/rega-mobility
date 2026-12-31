@@ -1,0 +1,56 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validImage() {
+      return request.resource != null
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    function validDocumentImage() {
+      return request.resource != null
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    match /users/{userId}/{fileName} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow write: if signedIn() && request.auth.uid == userId && validImage();
+    }
+
+    match /drivers/{driverId}/{fileName} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == driverId && validImage();
+    }
+
+    match /vehicles/{driverId}/{fileName} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == driverId && validImage();
+    }
+
+    match /driver_documents/{driverId}/{documentType}/{fileName} {
+      allow read: if signedIn() && request.auth.uid == driverId;
+      allow write: if signedIn()
+        && request.auth.uid == driverId
+        && documentType.matches('license|identity|vehicle_registration|vehicle_photo|insurance')
+        && validDocumentImage();
+    }
+
+    match /receipts/{userId}/{fileName} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    match /admin/{fileName} {
+      allow read, write: if false;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

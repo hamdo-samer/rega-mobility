@@ -1,0 +1,37 @@
+{
+    "rules": {
+        "users": {
+            "$uid": {
+                ".read": "auth != null && auth.uid == $uid",
+                ".write": "auth != null && auth.uid == $uid",
+                "wallet_balance": {
+                    ".write": false
+                }
+            }
+        },
+        "drivers": {
+            "$uid": {
+                ".read": "auth != null",
+                ".write": "auth != null && auth.uid == $uid"
+            }
+        },
+        "driversOnline": {
+            ".read": "auth != null",
+            "$driverId": {
+                ".write": "auth != null && auth.uid == $driverId"
+            }
+        },
+        "rideRequests": {
+            "$tripId": {
+                ".read": "auth != null && (data.child('riderId').val() == auth.uid || data.child('driverId').val() == auth.uid || !data.hasChild('driverId'))",
+                ".write": "auth != null && (!data.exists() || data.child('riderId').val() == auth.uid || data.child('driverId').val() == auth.uid || !data.hasChild('driverId'))",
+                "messages": {
+                    "$messageId": {
+                        ".read": "auth != null && (root.child('rideRequests').child($tripId).child('riderId').val() == auth.uid || root.child('rideRequests').child($tripId).child('driverId').val() == auth.uid)",
+                        ".write": "auth != null && (root.child('rideRequests').child($tripId).child('riderId').val() == auth.uid || root.child('rideRequests').child($tripId).child('driverId').val() == auth.uid)"
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,76 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid",
+        "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 80" },
+        "email": { ".validate": "newData.isString() && newData.val().matches(/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/)" },
+        "phone": { ".validate": "newData.isString() && newData.val().length >= 8 && newData.val().length <= 20" },
+        "avatarUrl": { ".validate": "newData.isString() && newData.val().matches(/^https:\\/\\/.+/)" },
+        "wallet_balance": {
+          ".write": false
+        }
+      }
+    },
+    "drivers": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid == $uid",
+        "status": { ".validate": "newData.val() === 'online' || newData.val() === 'offline'" },
+        "car_type": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "wallet_balance": {
+          ".write": false
+        },
+        "total_earnings": {
+          ".write": false
+        }
+      }
+    },
+    "driversOnline": {
+      ".read": "auth != null",
+      "$driverId": {
+        ".write": "auth != null && auth.uid == $driverId",
+        "latitude": { ".validate": "newData.isString() || newData.isNumber()" },
+        "longitude": { ".validate": "newData.isString() || newData.isNumber()" },
+        "heading": { ".validate": "newData.isString() || newData.isNumber()" },
+        "last_updated": { ".validate": "newData.isNumber()" }
+      }
+    },
+    "rideRequests": {
+      "$tripId": {
+        ".read": "auth != null && (data.child('riderId').val() == auth.uid || data.child('driverId').val() == auth.uid || (data.child('status').val() == 'waiting' && !data.hasChild('driverId')))",
+        ".write": "auth != null && (!data.exists() ? newData.child('riderId').val() == auth.uid : data.child('riderId').val() == auth.uid || data.child('driverId').val() == auth.uid)",
+        "status": { ".validate": "newData.isString() && (newData.val() == 'waiting' || newData.val() == 'accepted' || newData.val() == 'arrived' || newData.val() == 'ontrip' || newData.val() == 'ended' || newData.val() == 'cancelled')" },
+        "messages": {
+          "$messageId": {
+            ".read": "auth != null && (root.child('rideRequests').child($tripId).child('riderId').val() == auth.uid || root.child('rideRequests').child($tripId).child('driverId').val() == auth.uid)",
+            ".write": "auth != null && (root.child('rideRequests').child($tripId).child('riderId').val() == auth.uid || root.child('rideRequests').child($tripId).child('driverId').val() == auth.uid)",
+            "senderId": { ".validate": "newData.val() == auth.uid" },
+            "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 1000" }
+          }
+        }
+      }
+    },
+    "support_chats": {
+      "$chatId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "wallet_deposits": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    },
+    "withdraw_requests": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    }
+  }
+}

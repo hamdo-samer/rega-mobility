@@ -1,0 +1,18 @@
+{
+  "app_name": "Rêga Yolcu",
+  "language": "Dil",
+  "login": "Giris yap",
+  "signup": "Kayit ol",
+  "email": "E-posta",
+  "phone": "Telefon",
+  "password": "Sifre",
+  "settings": "Ayarlar",
+  "wallet": "Cuzdan",
+  "notifications": "Bildirimler",
+  "maps": "Haritalar",
+  "orders": "Siparisler",
+  "error_default": "Bir hata olustu, lutfen tekrar deneyin.",
+  "loading": "Yukleniyor...",
+  "save": "Kaydet",
+  "cancel": "Iptal"
+}

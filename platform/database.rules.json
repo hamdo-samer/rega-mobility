@@ -1,0 +1,255 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+        ".write": "auth != null && (auth.token.adminRole === 'owner' || root.child('admins').child(auth.uid).child('role').val() === 'owner')",
+        ".validate": "newData.hasChildren(['enabled','role','email']) && newData.child('enabled').isBoolean() && newData.child('role').val().matches(/^(owner|operations|finance|support)$/) && newData.child('email').isString()"
+      }
+    },
+    "admin_logs": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true)",
+      ".write": false,
+      ".indexOn": ["actorUid", "action", "createdAt"]
+    },
+    "allUsers": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true)",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+        ".write": "auth != null && ((auth.uid === $uid && !data.exists() && !root.child('allDrivers').child($uid).exists()) || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+        ".validate": "(auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || data.exists() || (!root.child('allDrivers').child($uid).exists() && newData.hasChildren(['id','name','phone','email']) && newData.child('id').val() === $uid && newData.child('name').isString() && newData.child('name').val().length >= 2 && newData.child('name').val().length <= 80 && newData.child('phone').isString() && newData.child('phone').val().matches(/^\\+?[0-9]{6,20}$/) && root.child('phoneNumbers').child('riders').child(newData.child('phone').val()).val() === auth.uid && newData.child('email').isString() && newData.child('email').val().matches(/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$/))",
+        "wallet_balance": {
+          ".write": false
+        },
+        "name": {
+          ".write": "auth != null && auth.uid === $uid && newData.isString() && newData.val().length >= 2 && newData.val().length <= 80"
+        },
+        "profilePhotoUrl": {
+          ".write": "auth != null && auth.uid === $uid && newData.isString() && newData.val().length <= 2048"
+        },
+        "profilePhotoStoragePath": {
+          ".write": "auth != null && auth.uid === $uid && newData.isString() && newData.val().matches(/^users\\/[^\\/]+\\/.+$/)"
+        },
+        "$other": {
+          ".validate": "(auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || newData.isString() || newData.isNumber() || newData.isBoolean()"
+        }
+      }
+    },
+    "allDrivers": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true)",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('allUsers').child(auth.uid).exists() || root.child('allDrivers').child(auth.uid).exists() || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+        ".write": "auth != null && ((auth.uid === $uid && !data.exists() && !root.child('allUsers').child($uid).exists()) || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+        ".validate": "(auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || data.exists() || (!root.child('allUsers').child($uid).exists() && newData.hasChildren(['id','name','phone','email','carType','carModel','carColor','carNumber','status']) && newData.child('id').val() === $uid && newData.child('name').isString() && newData.child('name').val().length >= 2 && newData.child('name').val().length <= 80 && newData.child('phone').isString() && newData.child('phone').val().matches(/^\\+?[0-9]{7,20}$/) && root.child('phoneNumbers').child('drivers').child(newData.child('phone').val()).val() === auth.uid && newData.child('email').isString() && newData.child('email').val().matches(/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$/) && newData.child('carType').val().matches(/^(SportsCar|CarSUV|CarXL|CarX)$/) && newData.child('status').val().matches(/^(pending|approved|rejected)$/))",
+        "earnings": {
+          ".write": "auth != null && ((auth.uid === $uid && newData.isNumber()) || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))"
+        },
+        "walletBalance": {
+          ".write": false
+        },
+        "isProfileUnderReview": {
+          ".write": false,
+          ".validate": "newData.isBoolean()"
+        },
+        "verificationStatus": {
+          ".write": "auth != null && (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true)",
+          ".validate": "newData.val().matches(/^(pending|approved|rejected)$/)"
+        },
+        "status": {
+          ".write": "auth != null && ((auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || (auth.uid === $uid && ((!data.exists() && newData.val() === 'pending') || ((data.val() === 'rejected' || data.val() === 'pending') && newData.val() === 'pending'))))",
+          ".validate": "newData.val().matches(/^(pending|approved|rejected)$/)"
+        },
+        "newRideStatus": {
+          ".write": "auth != null && ((auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || (auth.uid === $uid && root.child('allDrivers').child($uid).child('status').val() === 'approved' && (!newData.exists() || newData.val() === 'waiting' || newData.val() === 'accepted' || newData.val() === 'cancelled' || newData.val() === 'timeout' || newData.isString())) || (root.child('allUsers').child(auth.uid).exists() && newData.isString() && root.child('rideRequests').child(newData.val()).child('userID').val() === auth.uid && root.child('rideRequests').child(newData.val()).child('driverID').val() === 'waiting') || (root.child('allUsers').child(auth.uid).exists() && (newData.val() === 'cancelled' || newData.val() === 'timeout') && root.child('rideRequests').child(data.val()).child('userID').val() === auth.uid))"
+        },
+        "fcmToken": {
+          ".write": "auth != null && ((auth.uid === $uid && newData.isString() && newData.val().length <= 4096) || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))"
+        },
+        "documentsUploaded": {
+          ".write": "auth != null && ((auth.uid === $uid && newData.isBoolean()) || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+          ".validate": "newData.isBoolean()"
+        },
+        "$other": {
+          ".validate": "(auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || newData.isString() || newData.isNumber() || newData.isBoolean()"
+        }
+      }
+    },
+    "driverSignupDrafts": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true)",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+        ".write": "auth != null && ((auth.uid === $uid && !root.child('allUsers').child($uid).exists() && !root.child('allDrivers').child($uid).exists()) || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+        ".validate": "!newData.exists() || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || (newData.hasChildren(['id','name','phone','email','carType','carModel','carColor','carNumber','documentsUploaded']) && newData.child('id').val() === $uid && newData.child('documentsUploaded').val() === false && newData.child('name').isString() && newData.child('name').val().length >= 2 && newData.child('name').val().length <= 80 && newData.child('phone').isString() && newData.child('phone').val().matches(/^\\+?[0-9]{7,20}$/) && root.child('phoneNumbers').child('drivers').child(newData.child('phone').val()).val() === auth.uid && newData.child('email').isString() && newData.child('email').val().matches(/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$/) && newData.child('carType').val().matches(/^(SportsCar|CarSUV|CarXL|CarX)$/))"
+      }
+    },
+    "liveDrivers": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && ((auth.uid === $uid && root.child('allDrivers').child($uid).child('status').val() === 'approved') || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+        ".validate": "(auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || (newData.hasChildren(['g','l']) && newData.child('g').isString() && newData.child('l').hasChildren(['0','1']) && newData.child('l').child('0').isNumber() && newData.child('l').child('0').val() >= -90 && newData.child('l').child('0').val() <= 90 && newData.child('l').child('1').isNumber() && newData.child('l').child('1').val() >= -180 && newData.child('l').child('1').val() <= 180)"
+      }
+    },
+    "phoneNumbers": {
+      ".read": false,
+      "riders": {
+        "$phone": {
+          ".write": "auth != null && $phone.matches(/^\\+?[0-9]{6,20}$/) && !root.child('phoneNumbers').child('drivers').child($phone).exists() && (!data.exists() || data.val() === auth.uid) && newData.val() === auth.uid",
+          ".validate": "newData.isString()"
+        }
+      },
+      "drivers": {
+        "$phone": {
+          ".write": "auth != null && $phone.matches(/^\\+?[0-9]{7,20}$/) && !root.child('phoneNumbers').child('riders').child($phone).exists() && (!data.exists() || data.val() === auth.uid) && newData.val() === auth.uid",
+          ".validate": "newData.isString()"
+        }
+      }
+    },
+    "rideRequests": {
+      ".read": "auth != null && ((auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || (query.orderByChild === 'userID' && query.equalTo === auth.uid) || (query.orderByChild === 'driverID' && query.equalTo === auth.uid))",
+      ".indexOn": ["userID", "driverID", "status", "publishDateTime", "createdAt"],
+      "$rideId": {
+        ".read": "auth != null && ((auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || data.child('userID').val() === auth.uid || data.child('driverID').val() === auth.uid || (data.child('driverID').val() === 'waiting' && root.child('allDrivers').child(auth.uid).exists()))",
+        ".write": "auth != null && ((auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || (!data.exists() && newData.child('userID').val() === auth.uid) || (data.exists() && newData.child('status').val() !== 'ended' && (data.child('userID').val() === auth.uid || data.child('driverID').val() === auth.uid)))",
+        ".validate": "(auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || (newData.hasChildren(['tripID','userID','pickUpLatLng','dropOffLatLng','pickUpAddress','dropOffAddress','fareAmount','status']) && newData.child('status').val().matches(/^(new|waiting|accepted|arrived|ontrip|ended|cancelled|timeout)$/))",
+        "tripID": {
+          ".validate": "(auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || newData.val() === $rideId"
+        },
+        "userID": {
+          ".validate": "(auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || (newData.isString() && (!data.exists() ? newData.val() === auth.uid : newData.val() === data.val()))"
+        },
+        "driverID": {
+          ".validate": "(auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || (newData.isString() && (!data.exists() ? true : newData.val() === data.val()))"
+        },
+        "status": {
+          ".validate": "(auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || (newData.isString() && newData.val().matches(/^(new|waiting|accepted|arrived|ontrip|ended|cancelled|timeout)$/))"
+        },
+        "fareAmount": {
+          ".validate": "(auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || newData.isString() || newData.isNumber()"
+        },
+        "serverCalculatedFare": {
+          ".write": false
+        },
+        "driverLocation": {
+          ".validate": "(auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || newData.hasChildren(['latitude','longitude'])"
+        },
+        "$other": {
+          ".validate": true
+        }
+      }
+    },
+    "driver_documents": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true)",
+      "$driverId": {
+        ".read": "auth != null && (auth.uid === $driverId || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+        "$docId": {
+          ".write": "auth != null && (auth.uid === $driverId || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+          ".validate": "(auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || newData.hasChildren(['type','status','storagePath','uploadedAt'])"
+        }
+      }
+    },
+    "wallet_ledger": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true)",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+        ".write": false,
+        ".indexOn": ["createdAt", "type", "status"]
+      }
+    },
+    "wallet_deposits": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true)",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+        ".write": "auth != null && (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true)",
+        ".indexOn": ["status", "createdAt"]
+      }
+    },
+    "walletTransactions": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true)",
+      "drivers": {
+        "$uid": {
+          ".read": "auth != null && (auth.uid === $uid || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+          ".write": false,
+          ".indexOn": ["status", "createdAt", "type"]
+        }
+      }
+    },
+    "payoutRequests": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true)",
+      "$requestId": {
+        ".read": "auth != null && (data.child('driverId').val() === auth.uid || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+        ".write": false,
+        ".indexOn": ["driverId", "status", "createdAt"]
+      }
+    },
+    "pendingDataUpdates": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true)",
+      "drivers": {
+        "$uid": {
+          ".read": "auth != null && (auth.uid === $uid || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+          ".write": false,
+          ".indexOn": ["status", "createdAt"]
+        }
+      }
+    },
+    "withdraw_requests": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true)",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+        ".write": "auth != null && (auth.uid === $uid || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+        ".indexOn": ["status", "createdAt"]
+      }
+    },
+    "payment_records": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))",
+        ".write": false,
+        ".indexOn": ["status", "provider", "createdAt"]
+      }
+    },
+    "platform_commissions": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true)",
+      "$rideId": {
+        ".read": "auth != null && ((auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || root.child('rideRequests').child($rideId).child('driverID').val() === auth.uid)",
+        ".write": false,
+        ".indexOn": ["driverId", "status", "createdAt"]
+      }
+    },
+    "invoices": {
+      "$rideId": {
+        ".read": "auth != null && ((auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || root.child('rideRequests').child($rideId).child('userID').val() === auth.uid || root.child('rideRequests').child($rideId).child('driverID').val() === auth.uid)",
+        ".write": false,
+        ".indexOn": ["driverId", "status", "issuedAt"]
+      }
+    },
+    "admin_finance": {
+      ".read": "auth != null && (auth.token.adminRole === 'owner' || auth.token.adminRole === 'finance' || root.child('admins').child(auth.uid).child('role').val() === 'owner' || root.child('admins').child(auth.uid).child('role').val() === 'finance')",
+      ".write": false
+    },
+    "pricing_config": {
+      ".read": "auth != null",
+      ".write": "auth != null && (auth.token.adminRole === 'owner' || root.child('admins').child(auth.uid).child('role').val() === 'owner')"
+    },
+    "ride_cancellations": {
+      "$rideId": {
+        ".read": "auth != null && ((auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || root.child('rideRequests').child($rideId).child('userID').val() === auth.uid || root.child('rideRequests').child($rideId).child('driverID').val() === auth.uid)",
+        ".write": "auth != null && (root.child('rideRequests').child($rideId).child('userID').val() === auth.uid || root.child('rideRequests').child($rideId).child('driverID').val() === auth.uid || (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true))"
+      }
+    },
+    "support_chats": {
+      ".read": "auth != null && (auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true)",
+      "$chatId": {
+        ".read": "auth != null && ((auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || data.child('userID').val() === auth.uid || data.child('driverID').val() === auth.uid)",
+        ".write": "auth != null && ((auth.token.admin === true || auth.token.adminEnabled === true || root.child('admins').child(auth.uid).child('enabled').val() === true) || newData.child('userID').val() === auth.uid || newData.child('driverID').val() === auth.uid || data.child('userID').val() === auth.uid || data.child('driverID').val() === auth.uid)",
+        ".indexOn": ["status", "createdAt", "userID", "driverID"]
+      }
+    },
+    "rate_limits": {
+      "$uid": {
+        ".read": false,
+        ".write": false
+      }
+    }
+  }
+}
